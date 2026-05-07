@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<types:mule xmlns:types="http://www.mulesoft.org/schema/mule/types">
+  <types:catalog>
+    <types:type name="get-rollers-response-type-schema" format="json">
+      <types:shape format="json-schema" location="schemas/get-rollers-response-type-schema.json"/>
+    </types:type>
+    <types:type name="mcp-output-resource-roller-catalogue-schema" format="json">
+      <types:shape format="json-schema" location="schemas/mcp-output-resource-roller-catalogue-schema.json"/>
+    </types:type>
+    <types:type name="appoint_representative-output-schema" format="json">
+      <types:shape format="json-schema" location="schemas/appoint_representative-output-schema.json"/>
+    </types:type>
+    <types:type name="appoint_representative-parameters-schema" format="json">
+      <types:shape format="json-schema" location="schemas/appoint_representative-parameters-schema.json"/>
+    </types:type>
+    <types:type name="find_representation_rights-parameters-schema" format="json">
+      <types:shape format="json-schema" location="schemas/find_representation_rights-parameters-schema.json"/>
+    </types:type>
+  </types:catalog>
+  <types:enrichment select="#dd51afff-0428-4370-a90b-909de4069a1b">
+    <types:processor-declaration>
+      <types:output-event>
+        <types:message>
+          <types:payload type="get-rollers-response-type-schema"/>
+        </types:message>
+      </types:output-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#36b65ca6-533f-4612-9554-455a4684fd58">
+    <types:processor-declaration>
+      <types:output-event>
+        <types:message>
+          <types:payload type="mcp-output-resource-roller-catalogue-schema"/>
+        </types:message>
+      </types:output-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#79c8bab5-9b4f-4bfa-b545-88ae70502aa6">
+    <types:processor-declaration>
+      <types:output-event>
+        <types:message>
+          <types:payload type="appoint_representative-output-schema"/>
+        </types:message>
+      </types:output-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#a2000000-0000-0000-0000-000000000002">
+    <types:processor-declaration>
+      <types:output-event>
+        <types:message>
+          <types:payload type="appoint_representative-parameters-schema"/>
+        </types:message>
+      </types:output-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#7c9e2c25-13ee-4ff4-8955-8cf53490da58">
+    <types:processor-declaration>
+      <types:output-event>
+        <types:message>
+          <types:payload type="appoint_representative-output-schema"/>
+        </types:message>
+      </types:output-event>
+    </types:processor-declaration>
+  </types:enrichment>
+  <types:enrichment select="#a1000000-0000-0000-0000-000000000002">
+    <types:processor-declaration>
+      <types:output-event>
+        <types:message>
+          <types:payload type="find_representation_rights-parameters-schema"/>
+        </types:message>
+      </types:output-event>
+    </types:processor-declaration>
+  </types:enrichment>
+</types:mule>

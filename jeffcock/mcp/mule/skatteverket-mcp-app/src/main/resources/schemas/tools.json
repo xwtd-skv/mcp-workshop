@@ -1,0 +1,48 @@
+{
+  "title": "Behorighet-Behorigheter-OAuth2 (v5) MCP surface manifest",
+  "description": "Lean MCP surface for the Skatteverket representation-rights API (v5). Two tools (one router-style read with enrichment, one write to issue an appointment deep link) and one resource (the role catalogue). See MCP-SURFACE.md for design rationale.",
+  "tools": [
+    {
+      "name": "find_representation_rights",
+      "title": "Find representation rights (who may act for whom)",
+      "description": "Unified read tool. Provide at least one of `aktor` (the party acting) and `omfragad` (the party represented), and optionally `roll`, `asOfDate`, or `dateRange`. The server picks the best upstream endpoint internally: today-only role codes for a specific (aktor, omfragad) pair, the agent's portfolio, or the principal's exposure. Role codes are enriched from the role catalogue resource so every result includes `rollbeskrivning` and (when available) `presentationExtern`. Returns a normalized `{ rights[], asOf }` shape regardless of which endpoint was called.",
+      "endpoints": [
+        "GET /aktorer/{aktor}",
+        "GET /omfragade/{omfragad}",
+        "GET /aktorer/{aktor}/omfragade/{omfragad}/dagensroller"
+      ],
+      "parametersSchema": "find_representation_rights-parameters-schema.json",
+      "outputSchema": "find_representation_rights-output-schema.json",
+      "sideEffect": false
+    },
+    {
+      "name": "appoint_representative",
+      "title": "Appoint a representative (utse ombud)",
+      "description": "Generate a single-use deep link ('djuplank') the end user opens to appoint `aktor` as ombud for `omfragad` with the given role codes, optionally bounded by `giltigTom`. This call initiates an appointment flow and should not be invoked speculatively. Both `aktor` and `omfragad` must be exactly 12 characters for this endpoint. Role codes should come from the role catalogue resource.",
+      "endpoints": [
+        "POST /aktorer/{aktor}/omfragade/{omfragad}/djuplank/utseombud"
+      ],
+      "parametersSchema": "appoint_representative-parameters-schema.json",
+      "outputSchema": "appoint_representative-output-schema.json",
+      "sideEffect": true
+    }
+  ],
+  "resources": [
+    {
+      "uri": "behorigheter://roller",
+      "name": "Skatteverket role catalogue (roller)",
+      "description": "All Skatteverket role codes with Swedish descriptions and optional presentation labels. Used as a glossary for clients and as the enrichment source for `find_representation_rights`. Cached server-side from GET /roller.",
+      "mimeType": "application/json",
+      "descriptor": "roller-resource.json"
+    }
+  ],
+  "prompts": [],
+  "removed": {
+    "note": "Endpoints intentionally not exposed as MCP primitives; see MCP-SURFACE.md for the rationale.",
+    "items": [
+      "POST /aktorer/{aktor} (bulk lookup) — niche optimization; the unified read covers the same business question.",
+      "POST /omfragade (reverse search by roles) — admin/reporting workflow with a paginated text body; not a chat-driven question.",
+      "HEAD /aktorer/{aktor}, HEAD /aktorer/{aktor}/omfragade/{omfragad}/dagensroller, HEAD /omfragade/{omfragad}, HEAD /roller — cache plumbing; the MCP server caches the role catalogue itself."
+    ]
+  }
+}

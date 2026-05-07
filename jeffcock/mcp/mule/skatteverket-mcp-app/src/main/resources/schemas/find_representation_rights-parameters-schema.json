@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "find_representation_rights arguments",
+  "description": "Inputs for the unified read tool that answers 'who may act for whom, in which role, between which dates'. Provide at least one of `aktor` or `omfragad`. The server picks the best upstream Skatteverket endpoint based on which inputs are present (today's roles for a pair, the agent's portfolio, or the principal's exposure) and enriches role codes with descriptions from the role catalogue resource.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "aktor": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 100,
+      "description": "Optional. The party acting (the agent / ombud side). Personnummer, organisationsnummer or other supported identifier."
+    },
+    "omfragad": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 13,
+      "description": "Optional. The party being represented (the principal). Personnummer or organisationsnummer."
+    },
+    "roll": {
+      "type": "string",
+      "maxLength": 30,
+      "description": "Optional. Restrict the result to a single Skatteverket role code (e.g. 'esou', 'htou')."
+    },
+    "asOfDate": {
+      "type": "string",
+      "format": "date",
+      "description": "Optional reference date (YYYY-MM-DD). When omitted, today is used. Mutually exclusive with `dateRange`."
+    },
+    "dateRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional inclusive validity window. When provided, overrides `asOfDate`.",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "description": "Inclusive lower bound (YYYY-MM-DD)."
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "description": "Inclusive upper bound (YYYY-MM-DD)."
+        }
+      }
+    }
+  },
+  "anyOf": [
+    { "required": ["aktor"] },
+    { "required": ["omfragad"] }
+  ],
+  "not": {
+    "allOf": [
+      { "required": ["asOfDate"] },
+      { "required": ["dateRange"] }
+    ]
+  }
+}

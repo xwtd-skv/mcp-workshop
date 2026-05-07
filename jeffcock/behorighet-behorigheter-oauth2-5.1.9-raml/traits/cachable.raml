@@ -1,0 +1,24 @@
+#%RAML 1.0 Trait
+
+headers:
+  Cache-Control?:
+    description: | 
+      Cache-Control-headern kan läggas till i requesten. Möjliga värden är no-cache eller no-store. 
+      no-cache innebär att responsen inte sökes efter i cachen, dock lagras responsen i cachen.
+      no-store innebär att responsen inte lagras i cachen, dock sökes det efter responsen i cachen 
+    enum:
+      - no-cache
+      - no-store
+responses: 
+  200:
+    headers: 
+      age?:
+        description: Header age anger hur många sekunder svaret har legat i cachen
+        type: number
+        example: 10
+  204:
+    headers: 
+      age?:
+        description: Header age anger hur många sekunder svaret har legat i cachen
+        type: number
+        example: 10

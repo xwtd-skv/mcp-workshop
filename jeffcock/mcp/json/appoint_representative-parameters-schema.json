@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "appoint_representative arguments",
+  "description": "Inputs for generating a single-use deep link ('djuplank') the end user opens to appoint `aktor` as ombud for `omfragad` with the given role codes, optionally bounded by `giltigTom`. This call has a side effect (initiates an appointment flow) and the URL is single-use; do not call speculatively. Both identifiers must be exactly 12 characters per the API.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["aktor", "omfragad", "ombudsroller"],
+  "properties": {
+    "aktor": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 12,
+      "description": "Aktör (the party that will act as ombud). Exactly 12 characters."
+    },
+    "omfragad": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 12,
+      "description": "Omfragad (the party being represented). Exactly 12 characters."
+    },
+    "ombudsroller": {
+      "type": "array",
+      "description": "Skatteverket role codes the aktör should be appointed to (e.g. ['skol','esro']). Codes should come from the role catalogue resource.",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "maxLength": 30
+      }
+    },
+    "giltigTom": {
+      "type": "string",
+      "format": "date",
+      "description": "Optional inclusive end of validity (YYYY-MM-DD). Absent means valid until further notice."
+    }
+  }
+}

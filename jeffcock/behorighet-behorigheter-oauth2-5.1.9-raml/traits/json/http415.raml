@@ -1,0 +1,9 @@
+#%RAML 1.0 Trait
+responses:
+  415:
+    body:
+      application/problem+json:
+        type: problem
+        example: 
+          title: "Unsupported Media Type"
+          status: 415

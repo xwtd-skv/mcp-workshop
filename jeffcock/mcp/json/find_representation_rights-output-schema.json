@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "find_representation_rights result",
+  "description": "Normalized list of representation rights, regardless of which Skatteverket endpoint was called internally. Role codes are enriched with descriptions and (when available) the external presentation label from the role catalogue.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rights", "asOf"],
+  "properties": {
+    "rights": {
+      "type": "array",
+      "description": "Representation rights matching the inputs. Empty array when nothing matches.",
+      "items": { "$ref": "#/$defs/RepresentationRight" }
+    },
+    "asOf": {
+      "type": "string",
+      "description": "Date or window the result was resolved against. Either an ISO date (YYYY-MM-DD) or a 'from..to' string when `dateRange` was used."
+    },
+    "source": {
+      "type": "string",
+      "enum": ["dagensroller", "aktorer", "omfragade"],
+      "description": "Which upstream endpoint produced the data. Useful for audit and debugging; not required for normal use."
+    }
+  },
+  "$defs": {
+    "RepresentationRight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aktor", "omfragad", "roll", "rollbeskrivning", "giltigFrom"],
+      "properties": {
+        "aktor": {
+          "type": "string",
+          "description": "The party acting (agent side)."
+        },
+        "omfragad": {
+          "type": "string",
+          "description": "The party being represented (principal side)."
+        },
+        "roll": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Skatteverket role code, e.g. 'esou'. Normalized: the bulk endpoint's `namn` field is mapped to this."
+        },
+        "rollbeskrivning": {
+          "type": "string",
+          "description": "Swedish description of the role from the catalogue."
+        },
+        "presentationExtern": {
+          "type": "string",
+          "description": "Optional friendly UI label from the catalogue, when the role is intended for external presentation."
+        },
+        "giltigFrom": {
+          "type": "string",
+          "format": "date",
+          "description": "Inclusive start of validity (YYYY-MM-DD)."
+        },
+        "giltigTom": {
+          "type": "string",
+          "format": "date",
+          "description": "Inclusive end of validity (YYYY-MM-DD). Absent means valid until further notice."
+        },
+        "uppdaterad": {
+          "type": "string",
+          "format": "date",
+          "description": "Date the underlying record was last updated (YYYY-MM-DD). Absent for the today-only shortcut."
+        }
+      }
+    }
+  }
+}

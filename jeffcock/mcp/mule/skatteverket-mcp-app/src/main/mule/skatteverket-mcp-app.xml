@@ -1,0 +1,416 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:os="http://www.mulesoft.org/schema/mule/os"
+	xmlns:sdc="http://www.mulesoft.org/schema/mule/sdc"
+	xmlns:behorighet-behorighet-o-auth2="http://www.mulesoft.org/schema/mule/behorighet-behorighet-o-auth2"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:mcp="http://www.mulesoft.org/schema/mule/mcp"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/mcp http://www.mulesoft.org/schema/mule/mcp/current/mule-mcp.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/behorighet-behorighet-o-auth2 http://www.mulesoft.org/schema/mule/behorighet-behorighet-o-auth2/current/mule-behorighet-behorighet-o-auth2.xsd
+http://www.mulesoft.org/schema/mule/sdc http://www.mulesoft.org/schema/mule/sdc/current/mule-sdc.xsd
+http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd">
+
+	<!-- ============================================================== -->
+	<!--  Configuration                                                  -->
+	<!-- ============================================================== -->
+
+	<http:listener-config name="HTTP_Listener_config"
+		doc:name="HTTP Listener config"
+		doc:id="9511ab3b-9ecd-45e2-8b43-6554e8024496">
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+
+	<mcp:server-config name="MCP_Server"
+		doc:name="MCP Server" doc:id="5182792f-6791-4787-81e6-83f1420e112d"
+		serverName="mule-skatteverket-server" serverVersion="1.0.0">
+		<mcp:streamable-http-server-connection
+			listenerConfig="HTTP_Listener_config" >
+			<mcp:session-handling sessionsObjectStore="Object_store_mcp_session" />
+		</mcp:streamable-http-server-connection>
+	</mcp:server-config>
+
+	<!-- The Skatteverket "behörigheter" REST connector. Operations on this
+	     connector are invoked by the tool / resource flows below. -->
+	<behorighet-behorighet-o-auth2:config
+		name="Behorighet_OAuth2_Config"
+		doc:name="Behorighet-Behorighet-OAuth2 Config"
+		doc:id="02f2c3dc-c382-411e-8472-cc1e26aa37a1" property_host="${behorighet.host}" property_responseTimeout="30000" property_port="${behorighet.port}" property_basePath="${behorighet.basePath}"/>
+
+
+	<!-- ============================================================== -->
+	<!--  Session lifecycle                                              -->
+	<!-- ============================================================== -->
+
+	<configuration-properties doc:name="Configuration properties" doc:id="0b7b623c-1a06-4ef5-80d6-85ba80a045af" file="configuration.properties" />
+	<os:object-store name="Object_store_mcp_session" doc:name="Object store" doc:id="69377f42-a625-4b45-b944-133c1f65d4cf" expirationInterval="60" />
+
+	<!-- ============================================================== -->
+	<!--  Reusable error handler for ALL Skatteverket REST calls.        -->
+	<!--                                                                 -->
+	<!--  Wrap any REST connector call in a <try> and reference this     -->
+	<!--  handler. It PROPAGATES upstream failures (no 200 payload-error -->
+	<!--  wrapper), so resources return MCP protocol errors and tools    -->
+	<!--  can be marked with isError=true by mcp:tool-listener.          -->
+	<!--                                                                 -->
+	<!--  For per-call specific handling, add an INNER <try> around that -->
+	<!--  one connector call with its own <error-handler>.               -->
+	<!-- ============================================================== -->
+	<flow name="on-new-session-listener" doc:id="a6012d7e-1c36-4f75-b6f0-c9e04d2c33d2">
+		<mcp:on-new-session-listener doc:name="MCP Server - On New Session Listener" doc:id="12ef3ab5-396f-44e9-bce7-b58e60dae6ea" config-ref="MCP_Server" />
+		<logger level="INFO" doc:name="Logger" doc:id="5f5aaad6-5bfe-482a-9006-89200f80f973" message='#["MCP session opened: " ++ (attributes.sessionId default "&lt;unknown&gt;")]' />
+	</flow>
+	<flow name="resource-roller-catalogue" doc:id="a3000000-0000-0000-0000-000000000001">
+		<mcp:resource-listener doc:name="resource-roller-catalogue" doc:id="a3000000-0000-0000-0000-000000000002" config-ref="MCP_Server" name="Skatteverket representation roles" uri="behorigheter://roller" resourceMimeType="application/json">
+			<mcp:description><![CDATA[All Skatteverket role codes (roller) with Swedish descriptions and
+optional presentation labels for internal/external use. Use this as a glossary
+when interpreting role codes returned by find_representation_rights, or when
+choosing role codes for appoint_representative.]]></mcp:description>
+			<mcp:resource-listener-content>
+				<mcp:text-resource text="#[payload.^raw]" />
+			</mcp:resource-listener-content>
+		</mcp:resource-listener>
+
+		<!--
+			TODO: read the cached catalogue and produce a JSON payload like:
+			    { "roller": [ { "roll": "...", "beskrivning": "...", ... }, ... ] }
+
+			Suggested: <flow-ref name="get-cached-role-catalogue" />
+			(see scheduled-cache-role-catalogue below). For first-pass scaffold
+			you can call the connector's GET /roller op directly here.
+		-->
+		<ee:cache doc:name="Cache" doc:id="210f62dc-f07f-4670-b370-f96c7fd3f860">
+				<choice doc:name="Choice" doc:id="21587555-ac82-4bd3-a540-de2948e52e9f">
+				<when expression="1==1">
+					<set-payload value='#[%dw 2.0&#10;output application/json indent=false&#10;---&#10;readUrl("classpath://examples/get-rollers-response-type-example.json", "application/json")]' doc:name="Test" doc:id="dd51afff-0428-4370-a90b-909de4069a1b" />
+				</when>
+				<otherwise>
+					<behorighet-behorighet-o-auth2:get-rollers doc:name="Get rollers" doc:id="e13898ba-25d6-4808-bd0f-45bdf1a73110" config-ref="Behorighet_OAuth2_Config" skv-correlation-id="#[attributes.sessionId]" client-id="${behorighet.clientId}" client-secret="${behorighet.clientSecret}" sort="roll" />
+				</otherwise>
+			</choice>
+			</ee:cache>
+		<ee:transform doc:name="Transform Message" doc:id="36b65ca6-533f-4612-9554-455a4684fd58">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json indent=false
+---
+{ "roller" : payload }
+
+// Practical tip: one JSON object with a top-level array, e.g. { "roller": [ ... ] }, stable key names, array sorted by roll, and keep resourceMimeType: application/json.
+// That’s the friendliest shape for an LLM and for your enrichment code.]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+	</flow>
+
+
+	<!-- ============================================================== -->
+	<!--  Tool 1: find_representation_rights                             -->
+	<!--  Unified read tool. Routes between the three GET endpoints      -->
+	<!--  internally and enriches role codes with descriptions from the  -->
+	<!--  cached role catalogue (see resource-roller-catalogue below).   -->
+	<!-- ============================================================== -->
+
+	<flow name="tool-appoint_representative" doc:id="a2000000-0000-0000-0000-000000000001">
+		<mcp:tool-listener doc:name="appoint_representative" doc:id="a2000000-0000-0000-0000-000000000002" config-ref="MCP_Server" name="appoint_representative">
+			<mcp:description><![CDATA[Appoint a representative (utse ombud).
+Generates a single-use deep link ('djuplank') the end user opens in a browser
+to confirm the appointment of `aktor` as ombud for `omfragad` with the given
+`ombudsroller`, optionally bounded by `giltigTom`. The call has a side effect
+(initiates the appointment flow) and the URL is single-use; do not call
+speculatively. Both `aktor` and `omfragad` must be exactly 12 characters.]]></mcp:description>
+
+			<mcp:parameters-schema><![CDATA[{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "appoint_representative arguments",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["aktor", "omfragad", "ombudsroller"],
+  "properties": {
+    "aktor":        { "type": "string", "minLength": 12, "maxLength": 12 },
+    "omfragad":     { "type": "string", "minLength": 12, "maxLength": 12 },
+    "ombudsroller": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "maxLength": 30 }
+    },
+    "giltigTom":    { "type": "string", "format": "date" }
+  }
+}]]></mcp:parameters-schema>
+
+			<mcp:output-schema-definition>
+				<mcp:file-output-schema outputSchemaFile="schemas/appoint_representative-output-schema.json" />
+			</mcp:output-schema-definition>
+
+			<mcp:responses>
+				<mcp:text-tool-response-content text="#[payload.^raw]" />
+			</mcp:responses>
+			<mcp:on-error-responses>
+				<mcp:text-tool-response-content text="#[output application/json --- { error: error.description default 'Unknown error' }]" />
+			</mcp:on-error-responses>
+		</mcp:tool-listener>
+
+
+		<choice doc:name="Choice" doc:id="c6714768-e1b0-484a-9143-cd0682bf03a9">
+			<when expression="1==1">
+				<ee:transform doc:name="Transform Message" doc:id="7c9e2c25-13ee-4ff4-8955-8cf53490da58" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	djuplank: "https://mulesoft-connector-playground-app-9sqczt.ff5vu7.deu-c1.cloudhub.io/"
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise>
+				<behorighet-behorighet-o-auth2:create-utseombud-by-aktor-omfragad doc:name="Create utseombud by aktor omfragad" doc:id="8579ee72-541f-4a5a-8ce6-97aa01a9e27c" config-ref="Behorighet_OAuth2_Config" client-id="${behorighet.clientId}" client-secret="${behorighet.clientSecret}" skv-correlation-id="#[attributes.sessionId]" content-type="application/json" aktor="#[output application/java --- payload.aktor]" omfragad="#[output application/java --- payload.omfragad]">
+					<behorighet-behorighet-o-auth2:create-utseombud-by-aktor-omfragad-request-data ><![CDATA[#[output application/json
+---
+{
+	giltigTom: payload.giltigTom,
+	ombudsroller: payload.ombudsroller map ( ombudsroller , indexOfOmbudsroller ) -> ombudsroller
+}]]]></behorighet-behorighet-o-auth2:create-utseombud-by-aktor-omfragad-request-data>
+				</behorighet-behorighet-o-auth2:create-utseombud-by-aktor-omfragad>
+				<ee:transform doc:name="Transform Message" doc:id="79c8bab5-9b4f-4bfa-b545-88ae70502aa6">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	djuplank: payload.djuplank
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+			</otherwise>
+		</choice>
+	</flow>
+	
+	
+	
+	
+	
+	<flow name="tool-find_representation_rights"
+		doc:id="a1000000-0000-0000-0000-000000000001">
+		<mcp:tool-listener
+			doc:name="find_representation_rights"
+			doc:id="a1000000-0000-0000-0000-000000000002"
+			config-ref="MCP_Server"
+			name="find_representation_rights">
+			<mcp:description><![CDATA[Find representation rights (who may act for whom).
+Provide at least one of `aktor` (the acting party) or `omfragad` (the represented party).
+Optional filters: `roll` (single role code), `asOfDate` (YYYY-MM-DD, default today),
+or `dateRange` ({from, to}). The server picks the cheapest upstream endpoint:
+today's role codes for a specific (aktor, omfragad) pair, the agent's portfolio,
+or the principal's exposure. Role codes are enriched with `rollbeskrivning` and,
+when available, `presentationExtern` from the role catalogue.]]></mcp:description>
+
+			<mcp:parameters-schema><![CDATA[{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "find_representation_rights arguments",
+  "description": "Inputs for the unified read tool that answers 'who may act for whom, in which role, between which dates'. Provide at least one of `aktor` or `omfragad`. The server picks the best upstream Skatteverket endpoint based on which inputs are present (today's roles for a pair, the agent's portfolio, or the principal's exposure) and enriches role codes with descriptions from the role catalogue resource.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "aktor": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 100,
+      "description": "Optional. The party acting (the agent / ombud side). Personnummer, organisationsnummer or other supported identifier."
+    },
+    "omfragad": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 13,
+      "description": "Optional. The party being represented (the principal). Personnummer or organisationsnummer."
+    },
+    "roll": {
+      "type": "string",
+      "maxLength": 30,
+      "description": "Optional. Restrict the result to a single Skatteverket role code (e.g. 'esou', 'htou')."
+    },
+    "asOfDate": {
+      "type": "string",
+      "format": "date",
+      "description": "Optional reference date (YYYY-MM-DD). When omitted, today is used. Mutually exclusive with `dateRange`."
+    },
+    "dateRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional inclusive validity window. When provided, overrides `asOfDate`.",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date",
+          "description": "Inclusive lower bound (YYYY-MM-DD)."
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "description": "Inclusive upper bound (YYYY-MM-DD)."
+        }
+      }
+    }
+  },
+  "anyOf": [
+    { "required": ["aktor"] },
+    { "required": ["omfragad"] }
+  ],
+  "not": {
+    "allOf": [
+      { "required": ["asOfDate"] },
+      { "required": ["dateRange"] }
+    ]
+  }
+}]]></mcp:parameters-schema>
+
+			<mcp:output-schema-definition>
+				<mcp:file-output-schema
+					outputSchemaFile="schemas/find_representation_rights-output-schema.json" />
+			</mcp:output-schema-definition>
+
+			<mcp:responses>
+				<mcp:text-tool-response-content text="#[payload.^raw]" />
+			</mcp:responses>
+			<mcp:on-error-responses>
+				<mcp:text-tool-response-content
+					text="#[output application/json --- { error: error.description default 'Unknown error' }]" />
+			</mcp:on-error-responses>
+		</mcp:tool-listener>
+
+		<!-- Capture inputs into vars so they survive subsequent calls. -->
+
+		<!-- Route to the right upstream endpoint. -->
+
+		<!-- Capture upstream payload before enrichment. -->
+
+		<!--
+			TODO: load the cached role catalogue into a variable, e.g.
+			<flow-ref name="get-cached-role-catalogue" />
+			<set-variable variableName="catalogue" value="#[payload]" />
+			(Or call the connector's GET /roller op directly here if you do not
+			want a cache.)
+		-->
+
+		<!-- Normalize: produce a single { rights[], asOf, source } shape. -->
+		<try doc:name="Try" doc:id="3ddcce32-dde3-4476-81a0-8178e850343c" >
+			<choice doc:name="route by inputs" doc:id="a1000000-0000-0000-0000-000000000020">
+			<when expression="#[vars.aktor != null and vars.omfragad != null and vars.dateRange == null]">
+				<set-variable variableName="source" value="dagensroller" doc:name="source = dagensroller" doc:id="a1000000-0000-0000-0000-000000000021" />
+				<!--
+					TODO: invoke connector op for
+					GET /aktorer/{aktor}/omfragade/{omfragad}/dagensroller
+					Bind aktor = vars.aktor, omfragad = vars.omfragad.
+					Expected response shape: { ombudsroller: ["esou", "htou", ...] }
+				-->
+			</when>
+			<when expression="#[vars.aktor != null and vars.omfragad != null]">
+				<set-variable variableName="source" value="aktorer" doc:name="source = aktorer (paired)" doc:id="a1000000-0000-0000-0000-000000000022" />
+				<!--
+					TODO: invoke connector op for
+					GET /aktorer/{aktor}?omfragad={omfragad}&roll={roll}&datumFrom={...}&datumTom={...}
+					Use vars.dateRange.from / .to for the date window.
+				-->
+			</when>
+			<when expression="#[vars.aktor != null]">
+				<set-variable variableName="source" value="aktorer" doc:name="source = aktorer" doc:id="a1000000-0000-0000-0000-000000000023" />
+				<!--
+					TODO: invoke connector op for
+					GET /aktorer/{aktor}?roll={roll}&datumFrom={...}&datumTom={...}
+				-->
+			</when>
+			<when expression="#[vars.omfragad != null]">
+				<set-variable variableName="source" value="omfragade" doc:name="source = omfragade" doc:id="a1000000-0000-0000-0000-000000000024" />
+				<!--
+					TODO: invoke connector op for
+					GET /omfragade/{omfragad}?aktor={...}&roll={roll}&datumFrom={...}&datumTom={...}
+				-->
+			</when>
+			<otherwise>
+				<raise-error type="ANY:VALIDATION" description="Either 'aktor' or 'omfragad' must be provided." doc:name="missing inputs" doc:id="a1000000-0000-0000-0000-000000000025" />
+			</otherwise>
+		</choice>
+		</try>
+		<!-- [STUDIO:"normalize + enrich"]<ee:transform doc:name="normalize + enrich"
+			doc:id="a1000000-0000-0000-0000-000000000040">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var asOfText =
+    if (vars.dateRange != null)
+        ((vars.dateRange.from default "") ++ ".." ++ (vars.dateRange.to default ""))
+    else
+        (vars.asOfDate as String)
+
+// Build a quick lookup from the cached role catalogue.
+var cat = (vars.catalogue default [&#93;) reduce (r, acc = {}) -> acc ++ { (r.roll): r }
+
+fun enrich(roll, base = {}) = (
+    base ++ {
+        roll: roll,
+        rollbeskrivning: (cat[roll&#93;.beskrivning default base.rollbeskrivning default ""),
+        (presentationExtern: cat[roll&#93;.presentationExtern) if (cat[roll&#93;.presentationExtern != null)
+    }
+)
+
+// Source-specific shape mapping. The dagensroller endpoint returns codes only;
+// the others return Behorighet[&#93;; the bulk endpoint uses 'namn' instead of
+// 'roll' (not exposed in this tool, but the normalizer handles it defensively).
+var rights =
+    if (vars.source == "dagensroller")
+        ((vars.upstream.ombudsroller default [&#93;) map ((r) ->
+            enrich(r, {
+                aktor:     vars.aktor     default "",
+                omfragad:  vars.omfragad  default "",
+                giltigFrom: (vars.asOfDate as String)
+            })
+        ))
+    else
+        ((vars.upstream default [&#93;) map ((row) ->
+            enrich((row.roll default row.namn), {
+                aktor:      row.aktor     default vars.aktor    default "",
+                omfragad:   row.omfragad  default vars.omfragad default "",
+                giltigFrom: row.giltigFrom,
+                (giltigTom: row.giltigTom) if (row.giltigTom != null),
+                (uppdaterad: row.uppdaterad) if (row.uppdaterad != null)
+            })
+        ))
+
+&#45;&#45;-
+{
+    rights: rights,
+    asOf:   asOfText,
+    source: vars.source
+}&#93;&#93;></ee:set-payload>
+			</ee:message>
+		</ee:transform> [STUDIO] -->
+	</flow>
+
+
+	<!-- ============================================================== -->
+	<!--  Tool 2: appoint_representative                                 -->
+	<!--  Wraps POST /aktorer/{aktor}/omfragade/{omfragad}/djuplank/     -->
+	<!--  utseombud. Returns { djuplank: <url> } only. Side effect:      -->
+	<!--  initiates an interactive appointment flow that the END USER    -->
+	<!--  must complete in their browser.                                -->
+	<!-- ============================================================== -->
+
+
+	<!-- ============================================================== -->
+	<!--  Resource: behorigheter://roller                                -->
+	<!--  Backs the role catalogue. Served from a cached payload that is -->
+	<!--  refreshed on a schedule (see scheduled-cache-role-catalogue).  -->
+	<!-- ============================================================== -->
+
+
+	<!-- ============================================================== -->
+	<!--  Optional: scheduled refresh of the role catalogue cache.       -->
+	<!--  Wire this up to an Object Store (or in-memory variable / file) -->
+	<!--  so resource-roller-catalogue and find_representation_rights    -->
+	<!--  can both read it without hitting Skatteverket on every call.   -->
+	<!-- ============================================================== -->
+
+</mule>

@@ -1,0 +1,542 @@
+#%RAML 1.0
+title: Behorighet-Behorighet-OAuth2
+baseUri: https://{environment}:8443/behorighet/behorigheter-for-skv/{version}/behorigheter
+version: v5
+protocols: [HTTPS]
+baseUriParameters:
+  environment:
+    type: string
+    enum: ["localhost","api-sub05.sys.test.skv.se ","api-sub05.acc.test.skv.se ","api-sub05.sbx.test.skv.se ","api-sub05.sec.test.skv.se ","api-sub05.kap.test.skv.se","api-sub05.pro.prod.skv.se"]
+        
+uses:
+  common: ./library/icc-common.raml
+
+traits:
+  headers-cachable: !include traits/cachable.raml
+  accept-language: !include traits/accept-language.raml
+  content-type: !include traits/content-type.raml
+  # Inlined from former icc-common-internal-library (no Exchange bundle inheritance).
+  internal-bare-request:
+    description: Internal Bare Request
+    is: [common.client_id, common.client_secret, common.skv_call_timestamp, common.skv_correlation_id, common.skv_user]
+  internal-get-request:
+    description: Internal Get Request
+    is: [common.accept, internal-bare-request]
+  internal-request:
+    description: Internal Request
+    is: [common.content-type, internal-get-request]
+
+mediaType: application/json    
+
+types:
+  problem: !include types/problem.raml
+  string-not-empty: !include types/string-not-empty.raml 
+
+  Behorighet:
+    properties:
+      omfragad:
+        type: string
+        maxLength: 13
+      roll:
+        type: string
+        maxLength: 30
+      rollbeskrivning:
+        type: string
+        maxLength: 45
+      aktor:
+        type: string
+        maxLength: 100
+      giltigFrom:
+        type: date-only
+      giltigTom:
+        type: date-only
+        required: false
+      uppdaterad:
+        type: date-only
+    additionalProperties: false
+
+  Ombudsroll:
+    properties:
+      ombudsroller:
+        type: string[]
+    additionalProperties: false
+
+  Roll:
+    properties:
+      roll:
+        type: string
+        maxLength: 30
+      beskrivning:
+        type: string
+        maxLength: 80
+      presentationIntern:
+        type: string
+        maxLength: 45
+        required: false
+      presentationInternOrdning:
+        type: number
+        minimum: 0
+        maximum: 99
+        required: false
+      presentationExtern:
+        type: string
+        maxLength: 45
+        required: false
+      presentationExternOrdning:
+        type: number
+        minimum: 0
+        maximum: 99
+        required: false
+    additionalProperties: false
+
+  Fel:
+    properties:
+      felkod:
+        type: integer
+        minimum: 0
+        maximum: 999
+      felmeddelande: string
+    additionalProperties: false
+
+/aktorer/{aktor}:
+  uriParameters:
+    aktor:
+      description: Aktör vars behörighet(er) man vill hämta
+      type: string
+      minLength: 12
+      maxLength: 100
+  get:
+    is: [ internal-get-request, headers-cachable]
+    queryParameters:
+      omfragad:
+        type: string
+        required: false
+      roll:
+        type: string
+        required: false
+      datumFrom:
+        type: date-only
+        required: false
+      datumTom:
+        type: date-only
+        required: false
+
+    responses:
+      200:
+        body:
+          application/json:
+            type: Behorighet[]
+            example: |
+              [
+                {
+                  "omfragad": "161314151617",
+                  "roll": "esou",
+                  "rollbeskrivning": "Deklarationsombud",
+                  "aktor": "193601011234",
+                  "giltigFrom": "2018-01-01",
+                  "giltigTom": "2018-12-31",
+                  "uppdaterad": "2018-01-01"
+                },
+                {
+                  "omfragad": "196302052383",
+                  "roll": "esou",
+                  "rollbeskrivning": "Deklarationsombud",
+                  "aktor": "193601011234",
+                  "giltigFrom": "2018-01-01",
+                  "uppdaterad": "2018-01-01"
+                },
+                {
+                  "omfragad": "SE99887766554",
+                  "roll": "em",
+                  "rollbeskrivning": "EMCS upplagshavare",
+                  "aktor": "193601011234",
+                  "giltigFrom": "2012-11-28",
+                  "uppdaterad": "2012-11-10"
+                }
+              ]
+      204:
+      400:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 2, "felmeddelande": "Ogiltiga indata/felaktigt anrop" }
+      429:
+        body:
+          application/json:
+            example: { "message": "Too Many Requests" }
+      500:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 4, "felmeddelande": "Internt fel" }
+
+  post:
+    is: [internal-request, headers-cachable]
+    queryParameters:
+      datumFrom:
+        type: date-only
+        required: false
+      datumTom:
+        type: date-only
+        required: false  
+    body:
+      application/json:
+        properties:
+          omfragade:
+            type: array
+            items: string
+            required: true
+            example: ["161128000211","161156000331"]
+          roller:
+            type: array
+            items: string
+            required: false
+            example: ["skol", "esro"]
+        additionalProperties: false
+    responses:
+      200:
+        body:
+          application/json:
+            example: 
+              [
+                {
+                    "omfragad": "161128000211",
+                    "roller": [
+                        {
+                            "namn": "htou",
+                            "rollbeskrivning": "Rot och rut, ombud",
+                            "aktor": "194311097093",
+                            "giltigFrom": "2014-11-10",
+                            "uppdaterad": "2014-12-02"
+                        },
+                        {
+                            "namn": "esou",
+                            "rollbeskrivning": "Deklarationsombud",
+                            "aktor": "194311097093",
+                            "giltigFrom": "2014-11-10",
+                            "giltigTom": "2015-02-26",
+                            "uppdaterad": "2015-02-17"
+                        }
+                    ]
+                }
+              ]
+ 
+        
+
+  head:
+    is: [ internal-bare-request, content-type, headers-cachable]
+    queryParameters:
+      omfragad:
+        type: string
+        required: false
+      roll:
+        type: string
+        required: false
+      datumFrom:
+        type: date-only
+        required: false
+      datumTom:
+        type: date-only
+        required: false
+
+    responses:
+      204:
+      429:
+        body:
+          application/json:
+            example: { "message": "Too Many Requests" }
+
+/aktorer/{aktor}/omfragade/{omfragad}/dagensroller:
+  uriParameters:
+    aktor:
+      description: Aktör vars aktuella (behörighets)rollkod(er) man vill hämta för aktör och omfrågad
+      type: string
+      minLength: 12
+      maxLength: 100
+    omfragad:
+      description: Omfrågad vars aktuella (behörighets)rollkod(er) man vill hämta för aktör och omfrågad
+      type: string
+      minLength: 12
+      maxLength: 13
+  get:
+    is: [ internal-get-request, headers-cachable]
+
+    responses: 
+      200:
+        body:
+          application/json:
+            type: Ombudsroll
+            example: |
+              { "ombudsroller" : [ "esou", "htou" ] }
+      204:
+      400:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 2, "felmeddelande": "Ogiltiga indata/felaktigt anrop" }
+      429:
+        body:
+          application/json:
+            example: { "message": "Too Many Requests" }
+      500:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 4, "felmeddelande": "Internt fel" }
+  head:
+    is: [ internal-bare-request, content-type, headers-cachable]
+
+    responses:
+      204:
+      429:
+        body:
+          application/json:
+            example: { "message": "Too Many Requests" }
+
+/omfragade/{omfragad}:
+  uriParameters:
+    omfragad:
+      description: Omfrågad vars behöriga man vill hämta
+      type: string
+      minLength: 12
+      maxLength: 13
+  get:
+    is: [ internal-get-request, headers-cachable]
+    queryParameters:
+      aktor:
+        type: string
+        required: false
+      roll:
+        type: string
+        required: false
+      datumFrom:
+        type: date-only
+        required: false
+      datumTom:
+        type: date-only
+        required: false
+
+    responses:
+      200:
+        body:
+          application/json:
+            type: Behorighet[]
+            example: |
+              [
+                {
+                  "omfragad": "161414151617",
+                  "roll": "esou",
+                  "rollbeskrivning": "Deklarationsombud",
+                  "aktor": "191212121212",
+                  "giltigFrom": "2018-01-01",
+                  "giltigTom": "2018-12-31",
+                  "uppdaterad": "2018-01-01"
+                },
+                {
+                  "omfragad": "161414151617",
+                  "roll": "htou",
+                  "rollbeskrivning": "Rot och rut, ombud",
+                  "aktor": "193601011234",
+                  "giltigFrom": "2018-01-01",
+                  "uppdaterad": "2018-01-01"
+                }
+              ]
+      204:
+      400:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 2, "felmeddelande": "Ogiltiga indata/felaktigt anrop" }
+      429:
+        body:
+          application/json:
+            example: { "message": "Too Many Requests" }
+      500:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 4, "felmeddelande": "Internt fel" }
+  head:
+    is: [ internal-bare-request, content-type, headers-cachable]
+    queryParameters:
+      aktor:
+        type: string
+        required: false
+      roll:
+        type: string
+        required: false
+      datumFrom:
+        type: date-only
+        required: false
+      datumTom:
+        type: date-only
+        required: false
+
+    responses:
+      204:
+      429:
+        body:
+          application/json:
+            example: { "message": "Too Many Requests" }
+
+/roller:
+  get:
+    is: [ internal-get-request, headers-cachable]
+    queryParameters:
+      roll:
+        type: string
+        required: false
+      sort:
+        type: string
+        enum: [ "roll", "rollbeskrivning", "presentationIntern", "presentationInternOrdning", "presentationExtern", "presentationExternOrdning" ]
+        required: false
+      extern:
+        type: any
+        required: false
+
+    responses:
+      200:
+        body:
+          application/json:
+            type: Roll[]
+      204:
+      400:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 2, "felmeddelande": "Ogiltiga indata/felaktigt anrop" }
+      429:
+        body:
+          application/json:
+            example: { "message": "Too Many Requests" }
+      500:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 4, "felmeddelande": "Internt fel" }
+  head:
+    is: [ internal-bare-request, content-type, headers-cachable]
+    queryParameters:
+      roll:
+        type: string
+        required: false
+      sort:
+        type: string
+        required: false
+      extern:
+        type: any
+        required: false
+
+    responses:
+      204:
+      429:
+        body:
+          application/json:
+            example: { "message": "Too Many Requests" }
+
+/omfragade:
+  post:
+    is: [ internal-request]
+    body:
+      application/json:
+        properties:
+          roller:
+            type: string[]
+            required: true
+          datum:
+            type: date-only
+            required: false
+          rader:
+            type: string
+            required: false
+          offset:
+            type: string
+            required: false
+        additionalProperties: false
+
+    responses:
+      200:
+        body:
+          application/json:
+            type: string
+      204:
+
+      400:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 2, "felmeddelande": "Ogiltiga indata/felaktigt anrop" }
+      429:
+        body:
+          application/json:
+            example: { "message": "Too Many Requests" }
+      500:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 4, "felmeddelande": "Internt fel" }
+
+/aktorer/{aktor}/omfragade/{omfragad}/djuplank/utseombud:
+  uriParameters:
+      aktor:
+        description: Aktör vars ombudsbiljett man vill hämta
+        type: string
+        minLength: 12
+        maxLength: 12
+        example: 16xxxxxxxxxx
+      omfragad:
+        description: Omfrågad, dem man vill agera ombud för
+        type: string
+        minLength: 12
+        maxLength: 12
+        example: yyyymmddxxxx
+  post:
+    is: [ internal-request]
+    body:
+      application/json:
+        properties:
+          giltigTom:
+            type: date-only
+            required: false
+            example: 2022-01-01
+          ombudsroller:
+            type: array
+            items: string
+            required: true
+            example: ["skol", "esro"]
+        additionalProperties: false
+
+    responses:
+      200:
+        body:
+          application/json:
+            properties:
+              djuplank:
+                type: string
+      400:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 2, "felmeddelande": "Ogiltiga indata/felaktigt anrop" }
+      429:
+        body:
+          application/json:
+            example: { "message": "Too Many Requests" }
+      500:
+        body:
+          application/json:
+            type: Fel
+            example: |
+              { "felkod": 4, "felmeddelande": "Internt fel" }
+              

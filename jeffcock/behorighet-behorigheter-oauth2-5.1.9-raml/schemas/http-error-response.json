@@ -1,0 +1,15 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"$ref": "#/definitions/http-error-response_t",
+	"definitions":  {
+		"http-error-response_t": {
+			"properties": {
+				"message": {
+					"type": "string"
+				}
+			},
+			"additionalProperties": false,
+			"required": [ "message" ]
+		}
+	}
+}

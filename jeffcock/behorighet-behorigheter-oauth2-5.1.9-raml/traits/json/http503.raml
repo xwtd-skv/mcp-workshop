@@ -1,0 +1,12 @@
+#%RAML 1.0 Trait
+responses:
+  503:
+    body:
+      application/problem+json:
+        type: problem
+        example: 
+          title: "Service Unavailable"
+          status: 503
+      plain/text:
+        type:    string
+        example: !include ../../examples/http503.txt

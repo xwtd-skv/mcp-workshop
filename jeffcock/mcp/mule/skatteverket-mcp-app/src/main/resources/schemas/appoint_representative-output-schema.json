@@ -1,0 +1,13 @@
+{
+  "title": "appoint_representative result",
+  "description": "A single deep-link URL the end user must open in a browser to complete the appointment in Skatteverket's interactive channel. The MCP call by itself does not commit the appointment.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["djuplank"],
+  "properties": {
+    "djuplank": {
+      "type": "string",
+      "description": "URL the end user opens to confirm the appointment of `aktor` as ombud for `omfragad` with the requested role(s)."
+    }
+  }
+}

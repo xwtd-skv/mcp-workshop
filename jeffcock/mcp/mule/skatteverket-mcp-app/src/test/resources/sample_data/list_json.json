@@ -1,0 +1,154 @@
+[
+  {
+    "roll": "ecou",
+    "rollbeskrivning": "Dödsfallsintyg, ombud"
+  },
+  {
+    "roll": "efink",
+    "rollbeskrivning": "Inkomstdeklaration, läsbehörighet"
+  },
+  {
+    "roll": "els_ingiv",
+    "rollbeskrivning": "Elstöd företag, ingivare intressegemenskap"
+  },
+  {
+    "roll": "els_natftg",
+    "rollbeskrivning": "Elstöd företag, rapportering nätföretag"
+  },
+  {
+    "roll": "els_ombud",
+    "rollbeskrivning": "Elstöd företag, ombud"
+  },
+  {
+    "roll": "em",
+    "rollbeskrivning": "EMCS upplagshavare"
+  },
+  {
+    "roll": "em_orgcert",
+    "rollbeskrivning": "EMCS orgcert"
+  },
+  {
+    "roll": "em_tw",
+    "rollbeskrivning": "EMCS ombud"
+  },
+  {
+    "roll": "es",
+    "rollbeskrivning": "Firmatecknare"
+  },
+  {
+    "roll": "esol",
+    "rollbeskrivning": "Moms och AG, bara läsbehörighet"
+  },
+  {
+    "roll": "esou",
+    "rollbeskrivning": "Deklarationsombud"
+  },
+  {
+    "roll": "esous",
+    "rollbeskrivning": "- Ingen åtkomst till individuppgifter"
+  },
+  {
+    "roll": "esro",
+    "rollbeskrivning": "Registreringsombud arbetsgivardeklaration"
+  },
+  {
+    "roll": "faou",
+    "rollbeskrivning": "Fastighetsdeklaration, ombud"
+  },
+  {
+    "roll": "fif",
+    "rollbeskrivning": "Firmatecknare i förening"
+  },
+  {
+    "roll": "gtou",
+    "rollbeskrivning": "Grön teknik, ombud"
+  },
+  {
+    "roll": "htou",
+    "rollbeskrivning": "Rot och rut, ombud"
+  },
+  {
+    "roll": "kekol",
+    "rollbeskrivning": "Kassaregister, bara läsbehörighet"
+  },
+  {
+    "roll": "kekou",
+    "rollbeskrivning": "Kassaregister, ombud"
+  },
+  {
+    "roll": "kepol",
+    "rollbeskrivning": "Personalliggare bygg, bara läsbehörighet"
+  },
+  {
+    "roll": "kepou",
+    "rollbeskrivning": "Personalliggare bygg, ombud"
+  },
+  {
+    "roll": "klou",
+    "rollbeskrivning": "Återbetalning av punktskatt"
+  },
+  {
+    "roll": "kyou",
+    "rollbeskrivning": "Stöd vid korttidsarbete, ombud"
+  },
+  {
+    "roll": "lonegar_forvaltare",
+    "rollbeskrivning": "Lönegaranti, förvaltare/rekonstruktör"
+  },
+  {
+    "roll": "lonegar_ombud",
+    "rollbeskrivning": "Lönegaranti, ombud"
+  },
+  {
+    "roll": "mima_ombud",
+    "rollbeskrivning": "Periodisk sammanställning, förfrågan"
+  },
+  {
+    "roll": "momsdeklaration_ombud",
+    "rollbeskrivning": "Momsdeklaration, ombud"
+  },
+  {
+    "roll": "momsundantag_ombud",
+    "rollbeskrivning": "Sammanställning vid momsundantag EU, ombud"
+  },
+  {
+    "roll": "mtoss",
+    "rollbeskrivning": "One Stop Shop-ombud"
+  },
+  {
+    "roll": "mufo",
+    "rollbeskrivning": "Momsåterbetalning EU, firmatecknare"
+  },
+  {
+    "roll": "muou",
+    "rollbeskrivning": "Momsåterbetalning EU, ombud"
+  },
+  {
+    "roll": "omst",
+    "rollbeskrivning": "Omställningsstödsombud"
+  },
+  {
+    "roll": "omstk",
+    "rollbeskrivning": "Omställningsstöd, koncerningivare"
+  },
+  {
+    "roll": "repr",
+    "rollbeskrivning": "Representant för enkla bolag/partrederi"
+  },
+  {
+    "roll": "sk",
+    "rollbeskrivning": "Firmatecknare skattekonto"
+  },
+  {
+    "roll": "skattavgsats_lo",
+    "rollbeskrivning": "Skatte- och avgiftssatser, läsbehörighet"
+  },
+  {
+    "roll": "skol",
+    "rollbeskrivning": "Skattekonto, bara läsbehörighet"
+  },
+  {
+    "roll": "vaxastod_ombud",
+    "rollbeskrivning": "Växa-stöd, ombud"
+  }
+]

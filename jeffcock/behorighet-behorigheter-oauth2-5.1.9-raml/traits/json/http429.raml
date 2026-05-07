@@ -1,0 +1,9 @@
+#%RAML 1.0 Trait
+responses:
+  429:
+    body:
+      application/problem+json:
+        type: problem
+        example: 
+          title: "Too Many Requests"
+          status: 429

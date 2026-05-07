@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "$ref": "#/definitions/schema",
+  "definitions": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roller"
+      ],
+      "properties": {
+        "roller": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Roll"
+          }
+        }
+      }
+    },
+    "Roll": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "roll",
+        "beskrivning"
+      ],
+      "properties": {
+        "roll": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "beskrivning": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "presentationIntern": {
+          "type": "string",
+          "maxLength": 45
+        },
+        "presentationInternOrdning": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 99.0
+        },
+        "presentationExtern": {
+          "type": "string",
+          "maxLength": 45
+        },
+        "presentationExternOrdning": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 99.0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Role catalogue MCP resource",
+  "description": "Descriptor for the Skatteverket role catalogue exposed as an MCP resource. Backed by GET /roller. The MCP server fetches this on startup, caches it, and refreshes on a schedule. Used as a glossary by clients and as the source of role descriptions for `find_representation_rights` enrichment.",
+  "type": "object",
+  "required": ["uri", "name", "description", "mimeType", "contentSchema"],
+  "properties": {
+    "uri": {
+      "type": "string",
+      "const": "behorigheter://roller",
+      "description": "Canonical resource URI. The full catalogue, sorted by `roll`."
+    },
+    "name": {
+      "type": "string",
+      "const": "Skatteverket role catalogue (roller)"
+    },
+    "description": {
+      "type": "string",
+      "const": "All representation role codes recognised by Skatteverket, with Swedish descriptions and optional presentation labels for internal/external use."
+    },
+    "mimeType": {
+      "type": "string",
+      "const": "application/json"
+    },
+    "variants": {
+      "type": "array",
+      "description": "Optional companion URIs filtering / projecting the catalogue. Add only when a host needs them.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["uri", "description"],
+        "properties": {
+          "uri": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      },
+      "default": [
+        {
+          "uri": "behorigheter://roller?extern=true",
+          "description": "Subset of roles intended for external presentation (extern flag set)."
+        }
+      ]
+    },
+    "contentSchema": {
+      "$ref": "#/$defs/RolesPayload"
+    }
+  },
+  "$defs": {
+    "RolesPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roller"],
+      "properties": {
+        "roller": {
+          "type": "array",
+          "description": "Catalogue entries. Sorted by `roll` unless a variant URI specifies otherwise.",
+          "items": { "$ref": "#/$defs/Roll" }
+        },
+        "fetchedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the MCP server last refreshed this catalogue from /roller."
+        }
+      }
+    },
+    "Roll": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roll", "beskrivning"],
+      "properties": {
+        "roll": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Skatteverket role code (rollbeteckning), e.g. 'esou'."
+        },
+        "beskrivning": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Human-readable description of the role (Swedish)."
+        },
+        "presentationIntern": {
+          "type": "string",
+          "maxLength": 45,
+          "description": "Short label for internal UIs."
+        },
+        "presentationInternOrdning": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 99,
+          "description": "Sort order for internal presentation."
+        },
+        "presentationExtern": {
+          "type": "string",
+          "maxLength": 45,
+          "description": "Short label for external (public-facing) UIs."
+        },
+        "presentationExternOrdning": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 99,
+          "description": "Sort order for external presentation."
+        }
+      }
+    }
+  }
+}

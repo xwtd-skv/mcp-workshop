@@ -1,0 +1,19 @@
+{
+  "sampleData": {
+    "var-token": {
+      "payload": "sample_data/json.json"
+    },
+    "78cf94f3-3cd5-4669-a9c1-377721f680f1": {
+      "payload": "sample_data/list_json.json"
+    },
+    "75375343-7ee4-4d3a-bcb7-5425d21fd729": {
+      "payload": "sample_data/list_json_1.json"
+    },
+    "36b65ca6-533f-4612-9554-455a4684fd58": {
+      "payload": "sample_data/list_json_2.json"
+    },
+    "8579ee72-541f-4a5a-8ce6-97aa01a9e27c": {
+      "payload": "sample_data/mcp-input-.json"
+    }
+  }
+}

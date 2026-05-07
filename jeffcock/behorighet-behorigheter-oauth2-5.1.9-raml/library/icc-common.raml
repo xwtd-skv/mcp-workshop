@@ -1,0 +1,32 @@
+#%RAML 1.0 Library
+usage: ICC Common RAML Library
+types:
+  problem: !include ../types/problem.raml
+  string-not-empty: !include ../types/string-not-empty.raml
+traits:
+  accept-language: !include ../traits/accept-language.raml
+  accept: !include ../traits/accept.raml
+  authorization: !include ../traits/authorization.raml
+  client_id: !include ../traits/client_id.raml
+  client_secret: !include ../traits/client_secret.raml
+  content-type: !include ../traits/content-type.raml
+  skv_call_timestamp: !include ../traits/skv_call_timestamp.raml
+  skv_client_correlation_id: !include ../traits/skv_client_correlation_id.raml
+  skv_correlation_id: !include ../traits/skv_correlation_id.raml
+  skv_user: !include ../traits/skv_user.raml
+  standard-errors: !include ../traits/standard-errors.raml
+  http400: !include ../traits/json/http400.raml
+  http401: !include ../traits/json/http401.raml
+  http403: !include ../traits/json/http403.raml
+  http404: !include ../traits/json/http404.raml
+  http405: !include ../traits/json/http405.raml
+  http406: !include ../traits/json/http406.raml
+  http409: !include ../traits/json/http409.raml
+  http415: !include ../traits/json/http415.raml
+  http422: !include ../traits/json/http422.raml
+  http423: !include ../traits/json/http423.raml
+  http429: !include ../traits/json/http429.raml
+  http500: !include ../traits/json/http500.raml
+  http502: !include ../traits/json/http502.raml
+  http503: !include ../traits/json/http503.raml
+  http504: !include ../traits/json/http504.raml
